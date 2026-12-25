@@ -1,6 +1,7 @@
 const express = require('express');
 
-const { body, validationResult} = require('express-validator');
+const { body, query, validationResult } = require('express-validator');
+
 const exp = require('../models/Exp');
 
 const router = express.Router();
@@ -22,32 +23,37 @@ function checkValidation(req, res, next) {
     next();
 }
 
-router.get('/', async (req, res, next ) => {
-    try{
-    const filter = {};
-    if(req.query.date) filter.date = req.query.date;
+const listRules = [
+    query(['from', 'to']).optional().isDate({ format: 'YYYY-MM-DD', strictMode: true })
+        .withMessage('Use YYYY-MM-DD'),
+    query('page').optional().isInt({ min: 1 }).withMessage('Page must be 1 or more'),
+    query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('Limit must be 1 to 100')
+];
 
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
-    const skip = (page - 1) * limit;
+router.get('/', listRules, checkValidation, async (req, res, next) => {
+    try {
+        const { category, from, to } = req.query;
+        const filter = {};
+        if (category) filter.category = category;
+        if (from || to) {
+            filter.date = {};
+            if (from) filter.date.$gte = new Date(from);
+            if (to) filter.date.$lte = new Date(`${to}T23:59:59.999Z`);
+        }
 
-    const [expenses, total] = await Promise.all([
-        exp.find(filter).skip(skip).limit(limit),
-        exp.countDocuments(filter)
-    ]);
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
 
-    res.status(200).json({
-        success: true,
-        count: total,
-        page: page,
-        limit: limit,
-        expenses: expenses
-    });
+        const [expenses, total] = await Promise.all([
+            exp.find(filter).skip((page - 1) * limit).limit(limit),
+            exp.countDocuments(filter)
+        ]);
+
+        res.json({ success: true, count: total, page, limit, expenses });
     } catch (err) {
         next(err);
     }
 });
-
 
 router.get('/summary', async (req, res, next) => {
     try {
