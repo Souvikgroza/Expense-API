@@ -2,7 +2,7 @@ const express = require('express');
 
 const { body, query, validationResult } = require('express-validator');
 
-const exp = require('../models/Exp');
+const Expense = require('../models/Exp');
 
 const router = express.Router();
 
@@ -18,7 +18,8 @@ const expValResult = [
 function checkValidation(req, res, next) {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-        return res.status(400).json({ errors: errors.array() });
+        const message = errors.array().map(e => e.msg).join(', ');
+        return res.status(400).json({ success: false, message });
     }
     next();
 }
@@ -45,8 +46,8 @@ router.get('/', listRules, checkValidation, async (req, res, next) => {
         const limit = Number(req.query.limit) || 10;
 
         const [expenses, total] = await Promise.all([
-            exp.find(filter).skip((page - 1) * limit).limit(limit),
-            exp.countDocuments(filter)
+            Expense.find(filter).skip((page - 1) * limit).limit(limit),
+            Expense.countDocuments(filter)
         ]);
 
         res.json({ success: true, count: total, page, limit, expenses });
@@ -57,7 +58,7 @@ router.get('/', listRules, checkValidation, async (req, res, next) => {
 
 router.get('/summary', async (req, res, next) => {
     try {
-        const summary = await exp.aggregate([
+        const summary = await Expense.aggregate([
             {
                 $group: {
                     _id: null,
@@ -83,7 +84,7 @@ router.get('/summary', async (req, res, next) => {
 
 router.get('/monthly', async (req, res, next) => {
     try {
-        const data = await exp.aggregate([
+        const data = await Expense.aggregate([
             { $group: {
                 _id: { $dateToString: { format: '%Y-%m', date: '$date' } },
                 total: { $sum: '$amount' },
@@ -99,7 +100,7 @@ router.get('/monthly', async (req, res, next) => {
 
 router.get('/categories', async (req, res, next) => {
     try {
-        const data = await exp.aggregate([
+        const data = await Expense.aggregate([
             { $group: {
                 _id: '$category',
                 total: { $sum: '$amount' },
@@ -115,57 +116,59 @@ router.get('/categories', async (req, res, next) => {
 
 router.get('/:id', async (req, res, next) => {
     try{
-        const expense = await exp.findById(req.params.id);
+        const expense = await Expense.findById(req.params.id);
 
         if(!expense) {
             return res.status(404).json({success: false, message:'Expense Not found'});
         }
 
         res.status(200).json({ success: true, data: expense});
-    } catch(exp){
-        next(exp);
+    } catch(err){
+        next(err);
     }
 });
 
 router.post('/', expValResult, checkValidation, async (req, res, next) => {
     try{
         const { amount, category, date} = req.body;
-        const expense = await exp.create({ amount, category, date});
+        const expense = await Expense.create({ amount, category, date});
 
         res.status(201).json({ success: true, data: expense});
-    } catch(exp){
-        next(exp);
+    } catch(err){
+        next(err);
     }
 });
 
 router.put('/:id', expValResult, checkValidation, async (req, res, next) => {
-    try{
-        const expense = await exp.findByIdAndUpdate(req.params.id, req.body, {
-            new: true,
-            runValidators: true,
-        });
+    try {
+        const { amount, category, date } = req.body;
+        const expense = await Expense.findByIdAndUpdate(
+            req.params.id,
+            { amount, category, date },
+            { returnDocument: 'after', runValidators: true }
+        );
 
-        if(!expense) {
-            return res.status(404).json({ success: false, message: 'Expense not found'});
+        if (!expense) {
+            return res.status(404).json({ success: false, message: 'Expense not found' });
         }
 
-        res.status(200).json({ success: true, data: expense});
-    } catch(exp){
-        next(exp);
+        res.json({ success: true, data: expense });
+    } catch (err) {
+        next(err);
     }
 });
 
 router.delete('/:id', async (req, res, next ) => {
     try{
-        const expense = await exp.findByIdAndDelete(req.params.id);
+        const expense = await Expense.findByIdAndDelete(req.params.id);
         
         if(!expense) {
             return res.status(404).json({ success: false, message: 'Expense not Found'});
         }
 
         res.status(200).json({success: true, data: {} });
-    } catch(exp){
-        next(exp);
+    } catch(err){
+        next(err);
     }
 });
 
