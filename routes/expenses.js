@@ -81,6 +81,38 @@ router.get('/summary', async (req, res, next) => {
     }
 });
 
+router.get('/monthly', async (req, res, next) => {
+    try {
+        const data = await exp.aggregate([
+            { $group: {
+                _id: { $dateToString: { format: '%Y-%m', date: '$date' } },
+                total: { $sum: '$amount' },
+                count: { $sum: 1 }
+            } },
+            { $sort: { _id: 1 } }
+        ]);
+        res.json({ success: true, data });
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get('/categories', async (req, res, next) => {
+    try {
+        const data = await exp.aggregate([
+            { $group: {
+                _id: '$category',
+                total: { $sum: '$amount' },
+                count: { $sum: 1 }
+            } },
+            { $sort: { total: -1 } }
+        ]);
+        res.json({ success: true, data });
+    } catch (err) {
+        next(err);
+    }
+});
+
 router.get('/:id', async (req, res, next) => {
     try{
         const expense = await exp.findById(req.params.id);
