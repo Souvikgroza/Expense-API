@@ -3,7 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 
-const noteRoutes = require('./routes/notes');
+const noteRoutes = require('./routes/rot');
 const errorHandler = require('./middleware/errorHandle');
 
 const app = express();
@@ -25,3 +25,17 @@ mongoose.connect(process.env.MONGODB_URI)
     .catch((err) => {
         console.error('Database connection error:', err);
     });
+
+const start = async () => {
+
+    try{
+        app.listen(PORT, () => {
+            console.log(`Server running on http://localhost:${PORT}`);        
+        });
+    } catch(err) {
+        console.log(`Failed to start server : `, err.message);
+        process.exit(1);
+    }
+};
+
+start();
