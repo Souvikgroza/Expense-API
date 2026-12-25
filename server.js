@@ -3,14 +3,14 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 
-const noteRoutes = require('./routes/rot');
+const expenseRoutes = require('./routes/rot');
 const errorHandler = require('./middleware/errorHandle');
 
 const app = express();
 
 app.use(express.json());
 
-app.use('/api/notes', noteRoutes);
+app.use('/api/expenses', expenseRoutes);
 
 app.use(errorHandler);
 
