@@ -31,7 +31,7 @@ router.get('/', async (req, res, next ) => {
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
 
-    const [notes, total] = await Promise.all([
+    const [expenses, total] = await Promise.all([
         exp.find(filter).skip(skip).limit(limit),
         exp.countDocuments(filter)
     ]);
@@ -41,7 +41,7 @@ router.get('/', async (req, res, next ) => {
         count: total,
         page: page,
         limit: limit,
-        notes: notes
+        expenses: expenses
     });
     } catch (err) {
         next(err);
@@ -77,13 +77,13 @@ router.get('/summary', async (req, res, next) => {
 
 router.get('/:id', async (req, res, next) => {
     try{
-        const note = await exp.findById(req.params.id);
+        const expense = await exp.findById(req.params.id);
 
-        if(!note) {
+        if(!expense) {
             return res.status(404).json({success: false, message:'Expense Not found'});
         }
 
-        res.status(200).json({ success: true, data: note});
+        res.status(200).json({ success: true, data: expense});
     } catch(exp){
         next(exp);
     }
@@ -92,9 +92,9 @@ router.get('/:id', async (req, res, next) => {
 router.post('/', expValResult, checkValidation, async (req, res, next) => {
     try{
         const { amount, category, date} = req.body;
-        const note = await exp.create({ amount, category, date});
+        const expense = await exp.create({ amount, category, date});
 
-        res.status(201).json({ success: true, data: note});
+        res.status(201).json({ success: true, data: expense});
     } catch(exp){
         next(exp);
     }
@@ -102,16 +102,16 @@ router.post('/', expValResult, checkValidation, async (req, res, next) => {
 
 router.put('/:id', expValResult, checkValidation, async (req, res, next) => {
     try{
-        const note = await exp.findByIdAndUpdate(req.params.id, req.body, {
+        const expense = await exp.findByIdAndUpdate(req.params.id, req.body, {
             new: true,
             runValidators: true,
         });
 
-        if(!note) {
-            return res.status(404).json({ success: false, message: 'Note not found'});
+        if(!expense) {
+            return res.status(404).json({ success: false, message: 'Expense not found'});
         }
 
-        res.status(200).json({ success: true, data: note});
+        res.status(200).json({ success: true, data: expense});
     } catch(exp){
         next(exp);
     }
@@ -119,10 +119,10 @@ router.put('/:id', expValResult, checkValidation, async (req, res, next) => {
 
 router.delete('/:id', async (req, res, next ) => {
     try{
-        const note = await exp.findByIdAndDelete(req.params.id);
+        const expense = await exp.findByIdAndDelete(req.params.id);
         
-        if(!note) {
-            return res.status(404).json({ success: false, message: 'Note not Found'});
+        if(!expense) {
+            return res.status(404).json({ success: false, message: 'Expense not Found'});
         }
 
         res.status(200).json({success: true, data: {} });
